@@ -2058,4 +2058,4 @@ for (let i = 1; i < 3; i++) {
     resReversed *= entries[i][0];
 }
 
-console.log(resReversed)
+console.log(resReversed);
