@@ -2043,7 +2043,7 @@ nums.forEach((num) => {
     counter[num][1]++;
 });
 
-const entries = counter.sort(([,a], [,b]) => b - a);
+let entries = counter.sort(([,a], [,b]) => b - a);
 console.log(entries);
 
 let res = entries[0][0];
@@ -2051,4 +2051,11 @@ for (let i = 1; i < 3; i++) {
     res *= entries[i][0];
 }
 
-console.log(res);
+entries =  counter.sort(([,a], [,b]) => a - b);
+
+let resReversed = entries[0][0];
+for (let i = 1; i < 3; i++) {
+    resReversed *= entries[i][0];
+}
+
+console.log(resReversed)
