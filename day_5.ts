@@ -85,6 +85,23 @@ function handleBackspaceButton(currentVal: number): number {
     return parseInt(stringVal.slice(0, -1));
 }
 
+function pressButton(button: string, val: number): number {
+    if (button.match(/\[[0-9]]/g)) {
+        return handleAddDigitButton(button, val);
+    } else if (button.includes("*")) {
+        return handleMultiplyButton(button, val);
+    } else if (button.includes("/")) {
+        return handleDivisionButton(button, val);
+    } else if (button.includes('->')) {
+        return handleReplaceButton(button, val);
+    } else if (button === "[oct]") {
+        return handleOctalButton(val);
+    } else if (button === "[bksp]") {
+        return handleBackspaceButton(val);
+    }
+    return val; // '-' marker: nothing pressed
+}
+
 function evaluateCombinations(combinations: string[][]): Set<number> {
     const resultVals: Set<number> = new Set();
 
@@ -92,19 +109,7 @@ function evaluateCombinations(combinations: string[][]): Set<number> {
         let val: number =  0;
 
         combination.forEach((button) => {
-            if (button.match(/\[[0-9]]/g)) {
-                val = handleAddDigitButton(button, val);
-            } else if (button.includes("*")) {
-                val = handleMultiplyButton(button, val);
-            } else if (button.includes("/")) {
-                val = handleDivisionButton(button, val);
-            } else if (button.includes('->')) {
-                val = handleReplaceButton(button, val);
-            } else if (button === "[oct]") {
-                val = handleOctalButton(val);
-            } else if (button === "[bksp]") {
-                val = handleBackspaceButton(val);
-            }
+            val = pressButton(button, val)
         });
 
         resultVals.add(val);
@@ -119,5 +124,27 @@ generatePermutations(undefined);
 const res = evaluateCombinations(combinations);
 let sum = 0;
 res.forEach((val) => sum += val);
-console.log(res.values().toArray().sort((a, b) => a - b));
 console.log(sum);
+
+const reachable: Set<number> = new Set();
+
+function findReachableValues(val: number) {
+    // more than four digits -> we over the limit so we cannot iterate further;
+    // already seen -> nothing new to find, as all other variants in the tree were already run.
+    if (   val.toString().length > 4
+        || reachable.has(val)) {
+        return;
+    }
+
+    // always add current value to reachable set, after button press, as it is valid and reachable
+    reachable.add(val);
+    // try every button press, then recursively try every button press again
+    for (const button of buttons) {
+        findReachableValues(pressButton(button, val));
+    }
+}
+
+findReachableValues(0);
+let sum2 = 0;
+reachable.forEach((val) => sum2 += val);
+console.log(sum2)
