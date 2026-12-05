@@ -1,7 +1,10 @@
-const tree = '#';
-const ground = '.';
+type Coords = { x: number, y: number };
+type RectangleIncomplete = { lt: Coords, rt: Coords, lb: Coords | undefined, rb: Coords | undefined };
+type Rectangle = { lt: Coords, rt: Coords, lb: Coords , rb: Coords  };
 
-const treePos: { x: number, y: number}[] = [];
+const tree = '#';
+
+const treePos: Coords[] = [];
 
 let input = '..................#.#....#..............#........#.....#...........#........#..................................................#.#........##.\n' +
     '..#..........................................................................#........#..............................#.......................\n' +
@@ -164,45 +167,56 @@ for (let i = 0; i < input.length; i++) {
 }
 
 // get rectangle edges
-const rectangleEdges: { lt: { x: number, y: number}, rt: { x: number, y: number}, lb: { x: number, y: number}, rb: { x: number, y: number}  |undefined }[] = [];
+let rectangleEdges: RectangleIncomplete[] = [];
 let i = 0;
 treePos.forEach((tree) => {
-    // always continue from current position to right/bottom; left/top is never relevant / was already checked in trees beforehand
-    const neighborsRight = treePos.filter((potNeighbor) => {
-        return (potNeighbor.x > tree.x && potNeighbor.y === tree.y)
+    // every tree to the right is now a potential neighbor for rotation
+    treePos.forEach((potNeighbor) => {
+        if (potNeighbor.x > tree.x) {
+            rectangleEdges[i] = { lt: { x: tree.x, y: tree.y }, rt: { x: potNeighbor.x, y: potNeighbor.y }, lb: undefined, rb: undefined };
+            i++
+        }
+    });
+});
+
+rectangleEdges.forEach((rectangleEdge) => {
+    const xDiff = rectangleEdge.rt.x - rectangleEdge.lt.x;
+    const yDiff = rectangleEdge.rt.y - rectangleEdge.lt.y;
+
+    // resolve bottom left corner
+    rectangleEdge.lb = treePos.find((potNeighbor) => {
+        return potNeighbor.x === rectangleEdge.lt.x - yDiff
+              && potNeighbor.y === rectangleEdge.lt.y + xDiff;
     });
 
-    const neighborsBottom = treePos.filter((potNeighbor) => {
-        return (potNeighbor.y > tree.y && potNeighbor.x === tree.x)
+    // resolve bottom right corner
+    rectangleEdge.rb = treePos.find((potNeighbor) => {
+        return potNeighbor.x === rectangleEdge.rt.x - yDiff
+            && potNeighbor.y === rectangleEdge.rt.y + xDiff;
     });
+});
 
-    // build potential edges
-    neighborsRight.forEach((neighborRight) => {
-        neighborsBottom.forEach((neighborBottom) => {
-            rectangleEdges[i] = { lt: { x: tree.x, y: tree.y }, rt: { x: neighborRight.x, y: neighborRight.y }, lb: { x: neighborBottom.x, y: neighborBottom.y }, rb: undefined };
-            i++;
+
+// only keep edges which have lb and rb set
+let rectangles: Rectangle[] = rectangleEdges.filter((rectangleEdge) => {
+    return rectangleEdge.lb !== undefined && rectangleEdge.rb !== undefined;
+}) as Rectangle[];
+
+
+
+// filter duplicated rectangles with differing edge labels
+rectangles = rectangles.filter((rectangleEdge, i) => {
+    const otherRectangles = rectangles.slice(0, i);
+
+    // should not have any other rectangle with same coords
+    return !otherRectangles.some((otherRectangleEdge) => {
+        // check every edge of current rectangle to match any edge of other rectangle; if all 4 match at least 1 -> duplicate rectangle
+        return [rectangleEdge.lt, rectangleEdge.rt, rectangleEdge.lb, rectangleEdge.rb]
+            .every((edge) => {
+                return [otherRectangleEdge.lt, otherRectangleEdge.rt, otherRectangleEdge.lb, otherRectangleEdge.rb]
+                    .some((otherEdge) => edge.x === otherEdge.x && edge.y === otherEdge.y);
         });
     });
 });
 
-// resolve bottom right corner
-rectangleEdges.forEach((squareEdge) => {
-    squareEdge.rb = treePos.find((potNeighbor) => {
-        return potNeighbor.x === squareEdge.rt.x
-              && potNeighbor.y === squareEdge.lb.y;
-    });
-});
-
-const fullRectangles = rectangleEdges.filter((squareEdge) => {
-    return squareEdge.rb !== undefined;
-});
-
-// filter rectangles so only squares remain
-const fullSquares = fullRectangles.filter((squareEdge) => {
-    const width = squareEdge.rt.x - squareEdge.lt.x;
-    const height = squareEdge.lb.y - squareEdge.lt.y;
-
-    return width === height;
-});
-
-console.log(fullSquares.length)
+console.log(rectangles.length);
