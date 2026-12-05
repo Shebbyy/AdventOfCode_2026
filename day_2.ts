@@ -24,7 +24,6 @@ function pos(pattern: string, inp:  string) {
 pos(pattern, input);
 
 
-// r to back as it is furthest away
 // star 2;
 
 let lengthenedInput = '';
