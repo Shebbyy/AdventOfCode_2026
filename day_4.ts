@@ -4085,3 +4085,15 @@ input.forEach((inp) => {
 });
 
 console.log(instructions)
+
+// star 2
+let mergedInput = input.join('');
+instructions = 0;
+for (let patternLength = 1; patternLength < mergedInput.length; patternLength++) {
+    if (fitsPattern(mergedInput, patternLength)) {
+        instructions += patternLength;
+        break;
+    }
+}
+
+console.log(instructions)
