@@ -1622,3 +1622,67 @@ for (const key of neighbors.keys()) {
 
 const sorted = shortestPaths.entries().toArray().sort((a, b) => b[1] - a[1]);
 console.log(sorted);
+
+function distancesFrom(start: number) {
+    const distances = new Map<number, number>([[start, 0]]);
+    let reached = [start];
+    let step = 0;
+
+    while (distances.size < neighbors.size) {
+        reached = [...new Set(reached.flatMap((node) => neighbors.get(node)!))];
+        step++;
+        reached.forEach((node) => distances.set(node, distances.get(node) ?? step));
+    }
+
+    return distances;
+}
+
+// inputs from puzzle
+const fixedLights = new Map<number, { x: number, y: number }>([
+    [1, { x: 47, y: 30 }],
+    [2, { x: 29, y: 59 }],
+    [3, { x: 56, y: 35 }],
+]);
+
+const cornerNodes = neighbors.entries().toArray().filter((entry) => entry[1].length === 2).map((entry) => entry[0]);
+const fromA = distancesFrom(cornerNodes[0]);
+const last = Math.min(...cornerNodes.slice(1).map((corner) => fromA.get(corner)!));
+const fromB = distancesFrom(cornerNodes.find((corner) => fromA.get(corner) === last)!);
+
+let grid: number[][] = [];
+for (const node of neighbors.keys()) {
+    const distanceA = fromA.get(node)!;
+    const distanceB = fromB.get(node)!;
+    const x = (distanceA - distanceB + last) / 2;
+    const y = (distanceA + distanceB - last) / 2;
+    (grid[y] ??= [])[x] = node;
+}
+
+// Coords dont fit into coords of grid, therefore an offset is needed
+function offsetIfFits(g: number[][]) {
+    const offsets = fixedLights.entries().toArray().map(([id, target]) => {
+        const y = g.findIndex((row) => row.includes(id));
+        return { x: target.x - g[y].indexOf(id), y: target.y - y };
+    });
+    return offsets.every((o) => o.x === offsets[0].x && o.y === offsets[0].y) ? offsets[0] : undefined;
+}
+
+function rotate(g: number[][]) {
+    return g[0].map((_, x) => g.map((row) => row[x]).reverse())
+}
+
+function flip(g: number[][]) {
+    return g.map((row) => [...row].reverse());
+}
+
+let offset = offsetIfFits(grid);
+// check all orientations (90° 3x and flip (3x again for 90° rotations)
+for (let i = 0; i < 7 && !offset; i++) {
+    grid = i === 3 ? flip(grid) : rotate(grid);
+    offset = offsetIfFits(grid);
+}
+
+const y = grid.findIndex((row) => row.includes(2026));
+const x = grid[y].indexOf(2026);
+// grid indices start at 0; shift them into the positioned system
+console.log((x + offset!.x) + "," + (y + offset!.y));
