@@ -9,19 +9,7 @@ const input = [
     'D is between E and B'
 ];
 
-let guaranteedPositions: string[] = input.filter((line) => line.includes('is at'));
-
-const inputs = input.length;
 const pointMap: Map<string, { x: number; y: number }> = new Map();
-
-// process first to avoid redundant loops
-guaranteedPositions.forEach((line) => {
-    const [name, position] = line.split(' is at ');
-
-    const [x, y] = position.split(',').map((p) => parseInt(p, 10));
-
-    pointMap.set(name, { x, y });
-});
 
 console.log(pointMap);
 
@@ -46,7 +34,22 @@ function evalFrom(line: string) {
 }
 
 function evalBetween(line: string) {
+    const words = line.split(' ');
 
+    const target = words[0];
+
+    const a = pointMap.get(words[3]);
+    const b = pointMap.get(words[5]);
+
+    if (!a || !b) return;
+
+    const diffX = b.x - a.x;
+    const diffY = b.y - a.y;
+
+    pointMap.set(target, {
+        x: a.x + diffX,
+        y: a.y + diffY
+    });
 }
 
 // loop until all points have a proper position
@@ -57,13 +60,35 @@ function evalBetween(line: string) {
         const line = input[i];
 
         if (line.includes('from')) {
+            console.log(line);
             evalFrom(line);
         } else if (line.includes('between')) {
             evalBetween(line);
         } else if (line.includes('is at')) {
-            continue;
+            // skip, already done beforehand
         } else {
             throw new Error("missing, debug: " + line);
         }
     }
 //}
+
+
+// todo alg
+// get shovel
+// recursively eval components until resolved
+
+// check if position for each line can be calculated
+for (let i = 0; i < input.length; i++) {
+    const line = input[i];
+
+    if (line.includes('from')) {
+        evalFrom(line);
+    } else if (line.includes('between')) {
+        evalBetween(line);
+    } else if (line.includes('is at')) {
+        // skip, already done beforehand
+    } else {
+        throw new Error("missing, debug: " + line);
+    }
+}
+
